@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="fr" x-data="resultatApp()" x-init="init()">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dimensionnement VoIP — Résultats</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="js/erlang.js"></script>
+  <script src="js/bandwidth.js"></script>
+  <script src="js/qos.js"></script>
+  <script src="js/resultats.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</head>
+<body class="bg-gray-50 min-h-screen font-sans">
+
+<!-- HEADER -->
+<header class="bg-blue-700 text-white py-4 px-6 shadow-md">
+  <div class="max-w-5xl mx-auto flex items-center justify-between">
+    <div>
+      <h1 class="text-xl font-bold">Outil de Dimensionnement VoIP</h1>
+      <p class="text-blue-200 text-xs">ESP/UCAD — DIC2 INFO / M1 GLSI · Dr FALL · 2025-2026</p>
+    </div>
+    <span class="text-blue-200 text-sm hidden sm:block">Réseaux Télécoms &amp; Services</span>
+  </div>
+</header>
+
+<!-- STEPPER -->
+<div class="max-w-5xl mx-auto mt-6 px-4">
+  <div class="flex items-center gap-2">
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm bg-green-500 text-white">✓</div>
+      <span class="text-sm font-medium text-gray-400 hidden sm:block">Saisie des paramètres</span>
+    </div>
+    <div class="flex-1 h-0.5 bg-blue-300 mx-2"></div>
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm bg-blue-600 text-white">2</div>
+      <span class="text-sm font-medium text-blue-700">Résultats</span>
+    </div>
+    <div class="flex-1 h-0.5 bg-gray-200 mx-2"></div>
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm bg-gray-200 text-gray-400">3</div>
+      <span class="text-sm font-medium text-gray-400 hidden sm:block">Export</span>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<main class="max-w-5xl mx-auto px-4 mt-6 pb-12">
+
+  <!-- En-tête résultats -->
+  <div class="card mb-4">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-lg font-bold text-gray-800">Résultats du dimensionnement</h2>
+      <span class="text-xs bg-blue-100 text-blue-700 px-3 py-1 rounded-full font-medium"
+            x-text="'Modèle Erlang ' + params.erlangModel"></span>
+    </div>
+
+    <!-- 6 métriques -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6">
+
+      <div class="metric-card bg-blue-50 border border-blue-100">
+        <span class="text-xs text-blue-500 font-medium">Trafic offert (A)</span>
+        <span class="text-2xl font-bold text-blue-700" x-text="results.A + ' E'"></span>
+        <span class="text-xs text-gray-400">Intensité en Erlangs</span>
+      </div>
+
+      <div class="metric-card bg-green-50 border border-green-100">
+        <span class="text-xs text-green-500 font-medium">Circuits nécessaires (N)</span>
+        <span class="text-2xl font-bold text-green-700" x-text="results.N"></span>
+        <span class="text-xs text-gray-400">Canaux minimum</span>
+      </div>
+
+      <div class="metric-card bg-purple-50 border border-purple-100">
+        <span class="text-xs text-purple-500 font-medium">Bande passante totale</span>
+        <span class="text-2xl font-bold text-purple-700" x-text="results.bw"></span>
+        <span class="text-xs text-gray-400"
+              x-text="'Codec ' + params.codec + (params.vad === 'oui' ? ' + VAD' : '')"></span>
+      </div>
+
+      <div :class="results.delayOk ? 'bg-green-50 border-green-100' : 'bg-orange-50 border-orange-100'"
+           class="metric-card border">
+        <span :class="results.delayOk ? 'text-green-500' : 'text-orange-500'"
+              class="text-xs font-medium">Délai bout en bout</span>
+        <span :class="results.delayOk ? 'text-green-700' : 'text-orange-700'"
+              class="text-2xl font-bold" x-text="results.delay + ' ms'"></span>
+        <span class="text-xs text-gray-400">Seuil ITU-T G.114 : &lt; 150 ms</span>
+      </div>
+
+      <div :class="results.jitterOk ? 'bg-green-50 border-green-100' : 'bg-orange-50 border-orange-100'"
+           class="metric-card border">
+        <span :class="results.jitterOk ? 'text-green-500' : 'text-orange-500'"
+              class="text-xs font-medium">Gigue estimée</span>
+        <span :class="results.jitterOk ? 'text-green-700' : 'text-orange-700'"
+              class="text-2xl font-bold" x-text="results.jitter + ' ms'"></span>
+        <span class="text-xs text-gray-400">Seuil RFC 3550 : &lt; 30 ms</span>
+      </div>
+
+      <div :class="results.mosOk ? 'bg-green-50 border-green-100' : 'bg-red-50 border-red-100'"
+           class="metric-card border">
+        <span :class="results.mosOk ? 'text-green-500' : 'text-red-500'"
+              class="text-xs font-medium">Score MOS estimé</span>
+        <span :class="results.mosOk ? 'text-green-700' : 'text-red-700'"
+              class="text-2xl font-bold" x-text="results.mos + ' / 5'"></span>
+        <span class="text-xs text-gray-400">Cible ITU-T P.800 : ≥ 3.5</span>
+      </div>
+
+    </div>
+
+    <!-- Interprétation -->
+    <div :class="results.mosOk && results.delayOk
+                 ? 'bg-green-50 border-green-200 text-green-800'
+                 : 'bg-orange-50 border-orange-200 text-orange-800'"
+         class="border rounded-xl px-4 py-3 text-sm mb-6">
+      <strong>Interprétation :</strong> <span x-text="results.interpretation"></span>
+    </div>
+
+    <!-- Graphiques -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+      <div>
+        <h3 class="text-sm font-semibold text-gray-600 mb-2">Courbe Erlang — Blocage vs Circuits</h3>
+        <canvas id="erlangChart" height="220"></canvas>
+        <p class="text-xs text-gray-500 mt-2 leading-relaxed" x-text="descErlang()"></p>
+      </div>
+      <div>
+        <h3 class="text-sm font-semibold text-gray-600 mb-2">Analyse de sensibilité — Circuits vs Trafic</h3>
+        <canvas id="sensitivityChart" height="220"></canvas>
+        <p class="text-xs text-gray-500 mt-2 leading-relaxed" x-text="descSensibilite()"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tableau récapitulatif -->
+  <div class="card mb-4">
+    <h3 class="text-sm font-semibold text-gray-700 mb-3">Tableau récapitulatif</h3>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left">
+        <thead class="bg-gray-50 text-gray-500 uppercase text-xs">
+          <tr>
+            <th class="px-3 py-2">Paramètre</th>
+            <th class="px-3 py-2">Valeur</th>
+            <th class="px-3 py-2">Norme / Référence</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <tr><td class="px-3 py-2 font-medium">Utilisateurs</td>
+              <td class="px-3 py-2" x-text="params.users"></td>
+              <td class="px-3 py-2 text-gray-400">—</td></tr>
+          <tr><td class="px-3 py-2 font-medium">Trafic offert A</td>
+              <td class="px-3 py-2" x-text="results.A + ' Erlang'"></td>
+              <td class="px-3 py-2 text-gray-400">A = n × h</td></tr>
+          <tr><td class="px-3 py-2 font-medium">Circuits N</td>
+              <td class="px-3 py-2" x-text="results.N + ' circuits'"></td>
+              <td class="px-3 py-2 text-gray-400" x-text="'Erlang ' + params.erlangModel + ', GoS = ' + params.gos + '%'"></td></tr>
+          <tr><td class="px-3 py-2 font-medium">Codec</td>
+              <td class="px-3 py-2" x-text="params.codec"></td>
+              <td class="px-3 py-2 text-gray-400" x-text="codecs[params.codec] ? codecs[params.codec].label : ''"></td></tr>
+          <tr><td class="px-3 py-2 font-medium">BW par appel</td>
+              <td class="px-3 py-2" x-text="results.bwPerCall + ' kbps'"></td>
+              <td class="px-3 py-2 text-gray-400">IP+UDP+RTP overhead = 40B</td></tr>
+          <tr><td class="px-3 py-2 font-medium">BW totale</td>
+              <td class="px-3 py-2" x-text="results.bw"></td>
+              <td class="px-3 py-2 text-gray-400" x-text="params.vad === 'oui' ? 'VAD activé (-50%)' : 'VAD désactivé'"></td></tr>
+          <tr><td class="px-3 py-2 font-medium">Délai bout en bout</td>
+              <td class="px-3 py-2" x-text="results.delay + ' ms'"></td>
+              <td class="px-3 py-2 text-gray-400">ITU-T G.114 : &lt; 150 ms</td></tr>
+          <tr><td class="px-3 py-2 font-medium">Gigue</td>
+              <td class="px-3 py-2" x-text="results.jitter + ' ms'"></td>
+              <td class="px-3 py-2 text-gray-400">RFC 3550 : &lt; 30 ms</td></tr>
+          <tr><td class="px-3 py-2 font-medium">Score MOS</td>
+              <td class="px-3 py-2" x-text="results.mos + ' / 5'"></td>
+              <td class="px-3 py-2 text-gray-400">ITU-T P.800 : ≥ 3.5</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="flex gap-3 flex-wrap">
+    <a href="index.html" class="btn-secondary">← Modifier les paramètres</a>
+    <a href="export.html" class="btn-primary">Exporter les résultats →</a>
+  </div>
+
+</main>
+
+<!-- Graphiques initialisés hors Alpine pour éviter les conflits de timing -->
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const p = sessionStorage.getItem('voip_params');
+  const r = sessionStorage.getItem('voip_results');
+  if (!p || !r) return;
+
+  const params  = JSON.parse(p);
+  const results = JSON.parse(r);
+  const { A, N } = results;
+  const { gos, erlangModel } = params;
+
+  // Courbe Erlang
+  const erlang = ErlangEngine.blockingCurve(A, N, erlangModel);
+  new Chart(document.getElementById('erlangChart').getContext('2d'), {
+    type: 'line',
+    data: {
+      labels: erlang.labels,
+      datasets: [
+        {
+          label: 'Blocage % (Erlang ' + erlangModel + ')',
+          data: erlang.data,
+          borderColor: '#2563eb',
+          backgroundColor: 'rgba(37,99,235,0.1)',
+          fill: true,
+          tension: 0.4,
+          pointRadius: 4,
+        },
+        {
+          label: 'GoS cible (' + gos + '%)',
+          data: erlang.labels.map(() => gos),
+          borderColor: '#ef4444',
+          borderDash: [5, 5],
+          pointRadius: 0,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } },
+      scales: {
+        x: { title: { display: true, text: 'Nombre de circuits N' } },
+        y: { title: { display: true, text: 'Blocage (%)' }, min: 0 },
+      },
+    },
+  });
+
+  // Analyse de sensibilité
+  const sens       = ErlangEngine.sensitivityCurve(A, gos, erlangModel);
+  const currentIdx = Math.round(sens.labels.length * 0.333);
+  new Chart(document.getElementById('sensitivityChart').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: sens.labels,
+      datasets: [{
+        label: 'Circuits N requis',
+        data: sens.data,
+        backgroundColor: sens.labels.map((_, i) => i === currentIdx ? '#f59e0b' : '#3b82f6'),
+        borderRadius: 4,
+      }],
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } },
+      scales: {
+        x: { title: { display: true, text: 'Trafic offert A (jaune = valeur actuelle)' } },
+        y: { title: { display: true, text: 'Circuits N' } },
+      },
+    },
+  });
+});
+</script>
+
+</body>
+</html>

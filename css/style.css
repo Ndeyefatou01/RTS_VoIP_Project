@@ -1,0 +1,48 @@
+[x-cloak] { display: none !important; }
+
+.step-active { background-color: #2563eb; color: #fff; }
+.step-done   { background-color: #22c55e; color: #fff; }
+.step-idle   { background-color: #e5e7eb; color: #6b7280; }
+
+.card {
+  background: #fff;
+  border-radius: 1rem;
+  box-shadow: 0 1px 6px rgba(0,0,0,0.08);
+  padding: 1.25rem;
+}
+
+.metric-card {
+  border-radius: 0.75rem;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.input-field {
+  width: 100%;
+  border: 1px solid #d1d5db;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  outline: none;
+  transition: box-shadow 0.15s;
+}
+.input-field:focus { box-shadow: 0 0 0 2px #93c5fd; }
+
+.btn-primary   { background:#2563eb; color:#fff; font-weight:600; padding:0.5rem 1.5rem; border-radius:0.5rem; border:none; cursor:pointer; transition:background 0.15s; }
+.btn-primary:hover   { background:#1d4ed8; }
+.btn-secondary { background:#f3f4f6; color:#374151; font-weight:600; padding:0.5rem 1.5rem; border-radius:0.5rem; border:none; cursor:pointer; transition:background 0.15s; }
+.btn-secondary:hover { background:#e5e7eb; }
+.btn-green     { background:#16a34a; color:#fff; font-weight:600; padding:0.5rem 1.5rem; border-radius:0.5rem; border:none; cursor:pointer; transition:background 0.15s; }
+.btn-green:hover     { background:#15803d; }
+
+.export-card {
+  border: 2px dashed #e5e7eb;
+  border-radius: 0.75rem;
+  padding: 1.25rem;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.export-card:hover { border-color: #93c5fd; }

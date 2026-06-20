@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="fr" x-data="exportApp()" x-init="init()">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dimensionnement VoIP — Export</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="js/erlang.js"></script>
+  <script src="js/bandwidth.js"></script>
+  <script src="js/qos.js"></script>
+  <script src="js/export.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</head>
+<body class="bg-gray-50 min-h-screen font-sans">
+
+<!-- HEADER -->
+<header class="bg-blue-700 text-white py-4 px-6 shadow-md">
+  <div class="max-w-5xl mx-auto flex items-center justify-between">
+    <div>
+      <h1 class="text-xl font-bold">Outil de Dimensionnement VoIP</h1>
+      <p class="text-blue-200 text-xs">ESP/UCAD — DIC2 INFO / M1 GLSI · Dr FALL · 2025-2026</p>
+    </div>
+    <span class="text-blue-200 text-sm hidden sm:block">Réseaux Télécoms &amp; Services</span>
+  </div>
+</header>
+
+<!-- STEPPER -->
+<div class="max-w-5xl mx-auto mt-6 px-4">
+  <div class="flex items-center gap-2">
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm bg-green-500 text-white">✓</div>
+      <span class="text-sm font-medium text-gray-400 hidden sm:block">Saisie des paramètres</span>
+    </div>
+    <div class="flex-1 h-0.5 bg-green-300 mx-2"></div>
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm bg-green-500 text-white">✓</div>
+      <span class="text-sm font-medium text-gray-400 hidden sm:block">Résultats</span>
+    </div>
+    <div class="flex-1 h-0.5 bg-blue-300 mx-2"></div>
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm bg-blue-600 text-white">3</div>
+      <span class="text-sm font-medium text-blue-700">Export</span>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<main class="max-w-5xl mx-auto px-4 mt-6 pb-12">
+
+  <div class="card mb-4">
+    <h2 class="text-lg font-bold text-gray-800 mb-1">Export et rapport</h2>
+    <p class="text-gray-400 text-sm mb-6">Téléchargez vos résultats sous différents formats.</p>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+
+      <!-- PDF -->
+      <div class="export-card" @click="exportPDF()">
+        <div class="text-4xl mb-2">📄</div>
+        <h3 class="font-semibold text-gray-800 mb-1">Rapport PDF</h3>
+        <p class="text-xs text-gray-400 mb-3">Rapport complet avec paramètres, résultats, graphiques et interprétation</p>
+        <button :disabled="pdfLoading"
+                class="bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white text-sm font-semibold px-4 py-2 rounded-lg transition w-full"
+                x-text="pdfLoading ? 'Génération...' : 'Télécharger PDF'">
+        </button>
+      </div>
+
+      <!-- CSV -->
+      <div class="export-card" @click="exportCSV()">
+        <div class="text-4xl mb-2">📊</div>
+        <h3 class="font-semibold text-gray-800 mb-1">Export CSV</h3>
+        <p class="text-xs text-gray-400 mb-3">Tableau brut des valeurs calculées pour traitement ultérieur</p>
+        <button class="bg-green-500 hover:bg-green-600 text-white text-sm font-semibold px-4 py-2 rounded-lg transition w-full">
+          Télécharger CSV
+        </button>
+      </div>
+
+      <!-- Nouveau calcul -->
+      <div class="export-card" @click="newCalc()">
+        <div class="text-4xl mb-2">🔄</div>
+        <h3 class="font-semibold text-gray-800 mb-1">Nouveau calcul</h3>
+        <p class="text-xs text-gray-400 mb-3">Réinitialise et retourne à la saisie des paramètres</p>
+        <button class="bg-blue-500 hover:bg-blue-600 text-white text-sm font-semibold px-4 py-2 rounded-lg transition w-full">
+          Nouveau calcul
+        </button>
+      </div>
+
+    </div>
+
+    <!-- Aperçu du rapport -->
+    <div class="mt-6 bg-gray-50 rounded-xl p-5 border">
+      <h3 class="text-sm font-semibold text-gray-600 mb-3">Aperçu du rapport</h3>
+      <div class="text-sm text-gray-700 space-y-2">
+        <p><strong>Projet :</strong> Outil de Dimensionnement VoIP — ESP/UCAD DIC2 INFO / M1 GLSI</p>
+        <p><strong>Encadrant :</strong> Dr FALL · Année 2025-2026</p>
+        <p><strong>Date :</strong> <span x-text="new Date().toLocaleDateString('fr-FR')"></span></p>
+        <hr class="my-2" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <p><strong>Modèle :</strong> <span x-text="'Erlang ' + params.erlangModel"></span></p>
+          <p><strong>Codec :</strong> <span x-text="params.codec"></span></p>
+          <p><strong>VAD :</strong> <span x-text="params.vad"></span></p>
+          <p><strong>GoS :</strong> <span x-text="params.gos + '%'"></span></p>
+          <p><strong>Trafic A :</strong> <span x-text="results.A + ' Erlang'"></span></p>
+          <p><strong>Circuits N :</strong> <span x-text="results.N"></span></p>
+          <p><strong>Bande passante :</strong> <span x-text="results.bw"></span></p>
+          <p><strong>MOS :</strong> <span x-text="results.mos + ' / 5'"></span></p>
+          <p><strong>Délai :</strong> <span x-text="results.delay + ' ms'"></span></p>
+          <p><strong>Gigue :</strong> <span x-text="results.jitter + ' ms'"></span></p>
+        </div>
+        <p class="italic text-gray-500 mt-2 border-t pt-2" x-text="results.interpretation"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Canvas cachés pour générer les graphiques avant PDF (grande résolution) -->
+  <div style="position:absolute;left:-9999px;top:-9999px;">
+    <canvas id="erlangChartHidden" width="900" height="400"></canvas>
+    <canvas id="sensitivityChartHidden" width="900" height="400"></canvas>
+  </div>
+
+  <div class="flex gap-3">
+    <a href="resultats.html" class="btn-secondary">← Retour aux résultats</a>
+  </div>
+
+</main>
+
+</body>
+</html>
